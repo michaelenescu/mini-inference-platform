@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.33.0-standalone-strict/all.json
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: tei
+spec:
+  type: "NodePort"
+  selector:
+    app: tei
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
