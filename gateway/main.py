@@ -1,0 +1,96 @@
+# hash functions: SHA-256 for the cache key
+import hashlib
+# convert between Python objects and JSON text
+import json
+# read environment variables
+import os
+# precise stopwatch to time the calls to TEI
+import time
+
+
+# HTTP client to call TEI
+import httpx
+# asynchronous Redis client, renamed "redis"
+import redis.asyncio as redis
+# the web framework that defines the routes
+from fastapi import FastAPI
+# base class that validates incoming JSON
+from pydantic import BaseModel
+
+# TEI's address, NodePort by default
+TEI_URL = os.getenv("TEI_URL", "http://localhost:30080")
+# Redis's address
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
+# name of the served model, used in the cache key
+MODEL_ID = os.getenv("MODEL_ID", "BAAI/bge-small-en-v1.5")
+# cache lifetime in seconds, text converted to int
+CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
+
+# the web application started by uvicorn
+app = FastAPI(title="Inference gateway")
+
+# Redis client, connects on the first command
+cache = redis.from_url(REDIS_URL)
+
+# shared HTTP client for TEI, 30 s timeout
+client = httpx.AsyncClient(base_url=TEI_URL, timeout=30)
+
+# in-memory counters, reset on restart
+stats = {"requests": 0, "cache_hits": 0}
+
+# shape of the JSON accepted by /embed
+class EmbedRequest(BaseModel):
+    # required field: the text to embed
+    text: str
+    # optional field: use the cache, true by default
+    use_cache: bool = True
+
+# takes text, returns cleaned text
+def normalize(text: str) -> str:
+    """Trim the text and collapse repeated whitespace, without changing its meaning."""
+    # split on any whitespace, rejoin with single spaces
+    return " ".join(text.split())
+
+# takes text, returns its Redis key
+def cache_key(text: str) -> str:
+    """The model id is part of the key: changing models never returns stale vectors."""
+    # 64-character fingerprint of the text
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    # key "emb:<model>:<fingerprint>"
+    return f"emb:{MODEL_ID}:{digest}"
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+@app.get("/stats")
+async def get_stats():
+    return stats
+
+# What to do on routing to embed
+@app.post("/embed")
+async def embed(req: EmbedRequest):
+    stats["requests"] += 1
+    text = normalize(req.text)
+    key = cache_key(text)
+
+    # try to get from cache
+    if req.use_cache:
+        hit = await cache.get(key)
+        # if has a cached value return it
+        if hit is not None:
+            stats["cache_hits"] += 1
+            return {"embedding": json.loads(hit), "cached": True}
+
+    t0 = time.perf_counter()
+    # embed with tei
+    r = await client.post("/embed", json={"inputs": text})
+    # Stop if there is an error messages so 4xx or 5xx
+    r.raise_for_status()
+    vector = r.json()[0]
+    # Performance rounded to 1 decimal
+    model_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+    await cache.set(key, json.dumps(vector), ex=CACHE_TTL_SECONDS)
+    return {"embedding": vector, "cached": False, "model_ms": model_ms}
