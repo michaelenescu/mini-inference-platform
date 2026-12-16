@@ -1,0 +1,24 @@
+site_name: Mini inference platform
+site_description: Servir des modèles d'IA sur Kubernetes et mesurer leur tenue en charge
+site_author: Michael Enescu
+site_url: https://michaelenescu.github.io/mini-inference-platform/
+repo_url: https://github.com/michaelenescu/mini-inference-platform
+repo_name: mini-inference-platform
+theme:
+  name: material
+  language: fr
+  features:
+    - navigation.tabs
+  palette:
+    primary: indigo
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.tasklist:
+      custom_checkbox: true
+nav:
+  - Accueil: index.md
+  - Résultats: resultats.md
+  - Feuille de route: roadmap.md
+  - Journal:
+      - 13 décembre 2026: journal/2026-12-13.md

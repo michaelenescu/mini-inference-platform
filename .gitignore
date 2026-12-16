@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+site/
+data/
+docs/img/
+docs/resultats.md
+gateway.log
+gateway.pid
+results/**/*_stats_history.csv
+results/**/*_exceptions.csv
