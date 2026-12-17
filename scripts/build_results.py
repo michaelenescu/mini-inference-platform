@@ -26,7 +26,7 @@ MODES = {
     "with_cache": "Avec cache",
 }
 FILE_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})_(\d+)replicas_stats\.csv$")
-COLORS = {1: "#9db4d6", 2: "#2f5f9e"}
+COLORS = {1: "#c6d4ea", 2: "#8fa9d1", 3: "#4f78b5", 4: "#1f4683"}
 
 
 def load_runs() -> pd.DataFrame:
@@ -108,11 +108,13 @@ def headline(runs) -> list[str]:
         ratio = f"{cache / no_cache:.1f}".replace(".", ",")
         lines.append(f"**Cache Redis** : débit multiplié par {ratio} "
                      f"({no_cache:.0f} → {cache:.0f} req/s), p95 de {ms(p95_no)} ms à {ms(p95_yes)} ms.")
-    one, two = value(runs, "without_cache", 1, "rps"), value(runs, "without_cache", 2, "rps")
-    if one and two:
-        p95_1, p95_2 = value(runs, "without_cache", 1, "p95"), value(runs, "without_cache", 2, "p95")
-        lines.append(f"**2ᵉ réplique, sans cache** : débit {(two / one - 1) * 100:+.0f} % "
-                     f"({one:.0f} → {two:.0f} req/s), p95 de {ms(p95_1)} ms à {ms(p95_2)} ms.")
+    scaling = runs[runs["mode"] == "without_cache"]
+    if len(scaling) > 1:
+        lo, hi = scaling["rps"].min(), scaling["rps"].max()
+        counts = f"{scaling['replicas'].min()} à {scaling['replicas'].max()}"
+        lines.append(f"**Répliques, sans cache** : de {counts} répliques, le débit reste entre "
+                     f"{lo:.0f} et {hi:.0f} req/s sans progresser avec le nombre de pods : "
+                     "à cette charge, la limite est en amont de TEI (enquête en cours).")
     one, two = value(runs, "with_cache", 1, "rps"), value(runs, "with_cache", 2, "rps")
     if one and two:
         lines.append(f"**2ᵉ réplique, avec cache** : débit {(two / one - 1) * 100:+.0f} %, "
@@ -168,7 +170,11 @@ def main():
         "",
         "## Conditions du test",
         "",
-        "- 50 utilisateurs simulés avec Locust, montée de 10 utilisateurs par seconde, 2 minutes par test.",
+        "- 50 utilisateurs simulés avec Locust.",
+        "- Série sans cache de 1 à 4 répliques : 1 minute par test, montée de 50 utilisateurs par seconde, "
+        "1 cœur CPU maximum par pod TEI.",
+        "- Tests avec cache et cache aléatoire : 2 minutes par test, montée de 10 utilisateurs par seconde, "
+        "sans limite CPU par pod.",
         "- Chaîne testée : Locust → passerelle FastAPI → Redis → Service Kubernetes → pods TEI "
         "(`BAAI/bge-small-en-v1.5`, CPU).",
         "- Cache Redis vidé avant chaque test ; 200 textes différents.",
