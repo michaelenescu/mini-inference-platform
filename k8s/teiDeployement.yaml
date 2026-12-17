@@ -26,9 +26,10 @@ spec:
               port: 80
           resources:
             requests:
-              cpu: "1"
+              cpu: 500m
               memory: 1Gi
             limits:
-              cpu: "2"
+              # 1 core per pod: each replica adds its own share of CPU
+              cpu: "1"
               memory: 2Gi
     

@@ -3,10 +3,12 @@
 # Usage : .\bench.ps1
 #         .\bench.ps1 -Duration 30s -Users 10
 #         .\bench.ps1 -Replicas 2 -Modes with_cache
+#         .\bench.ps1 -Modes without_cache -Replicas 4,3,2,1 -Duration 1m -SpawnRate 50
 param(
     [string]$Gateway = "http://localhost:8001",
     [string]$Duration = "2m",
     [int]$Users = 50,
+    [int]$SpawnRate = 10,
     [int[]]$Replicas = @(1, 2),
     [string[]]$Modes = @("without_cache", "with_cache", "randomly_cached")
 )
@@ -37,7 +39,7 @@ function Invoke-Bench($mode, $replicas) {
     # on prévient sans arrêter les tests suivants
     $PSNativeCommandUseErrorActionPreference = $false
     .venv\Scripts\locust.exe -f "bench/locustfile_$mode.py" --host $Gateway --headless `
-        -u $Users -r 10 -t $Duration --csv $prefix --only-summary
+        -u $Users -r $SpawnRate -t $Duration --csv $prefix --only-summary
     if ($LASTEXITCODE -ne 0) { Write-Warning "Des requêtes ont échoué ($mode, $replicas répliques)" }
 }
 
