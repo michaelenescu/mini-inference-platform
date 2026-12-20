@@ -1,0 +1,55 @@
+# The gateway as a pod: it calls TEI by its Service name, without leaving the cluster
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      containers:
+        - name: gateway
+          # image built on your PC and copied into kind by up.ps1
+          image: gateway:dev
+          # never download it: it only exists locally
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            # uvicorn processes; bench.ps1 -Workers changes it with kubectl set env
+            - name: WORKERS
+              value: "1"
+            # TEI's Service, port 80: no detour through Windows
+            - name: TEI_URL
+              value: http://tei:80
+            - name: REDIS_URL
+              value: redis://redis:6379
+            # Jaeger's container, attached to kind's Docker network by up.ps1
+            - name: OTLP_ENDPOINT
+              value: http://jaeger:4318/v1/traces
+            # its own name in Jaeger, next to "gateway" (Windows)
+            - name: OTEL_SERVICE_NAME
+              value: gateway-k8s
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: gateway.runtime=k8s
+            # 1 request in 10 traced, like up.ps1's default
+            - name: OTEL_TRACES_SAMPLER
+              value: traceidratio
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: "0.1"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              # one event loop uses at most ~1 core: 4 so that 4 workers aren't held back by the limit
+              cpu: "4"
+              memory: 512Mi

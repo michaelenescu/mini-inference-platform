@@ -1,0 +1,122 @@
+**********************
+PowerShell transcript start
+Start time: 20261219210027
+Username: DESKTOP-V7FC0SP\michael
+RunAs User: DESKTOP-V7FC0SP\michael
+Configuration Name: 
+Machine: DESKTOP-V7FC0SP (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\Users\michael\AppData\Local\Microsoft\WindowsApps\pwsh.exe
+Process ID: 96992
+PSVersion: 7.7.1
+PSEdition: Core
+GitCommitId: 7.7.1
+OS: Microsoft Windows 10.0.26300
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+🔁 Tout recréer : le cluster doit exposer le nouveau port 30081
+🛑 1/3 Passerelle
+ ✓ Passerelle arrêtée
+☸  2/3 Cluster kind
+
+ ✓ Cluster supprimé
+🐳 3/3 Redis et Jaeger
+
+ ✓ Conteneurs arrêtés
+👋 Tout est arrêté
+📦 1/5 Redis & Jaeger
+
+ ✓ Redis et Jaeger démarrés (Jaeger : http://localhost:16686)
+☸  2/5 Cluster kind
+No kind clusters found.
+
+
+ ✓ Jaeger joignable depuis le cluster (http://jaeger:4318)
+🖼  3/5 Images TEI et passerelle
+
+
+ ✓ Image TEI chargée dans le cluster
+
+
+ ✓ Image de la passerelle construite et chargée dans le cluster
+🚀 4/5 Déploiement
+
+
+
+
+
+ ✓ Pods TEI, Redis et passerelle prêts (passerelle du cluster : http://localhost:30081)
+🌐 5/5 Passerelle
+ ✓ Passerelle lancée dans une nouvelle fenêtre (traces : 10 %)
+🎉 Prêt : passerelle Windows sur http://localhost:8001, passerelle du cluster sur http://localhost:30081
+🩺 Vérifications
+{"status":"ok"}
+  <- passerelle Windows
+{"status":"ok"}
+  <- passerelle du cluster
+
+1️⃣  Passerelle Windows
+⏱  1 test(s) de 1m : environ 2 min, sans compter les changements de répliques
+
+☸  1 réplique(s) TEI
+
+
+
+=== without_cache, 1 réplique(s) -> results/without_cache/2026-12-19_2101_1replicas
+ ▶ Début : 21:01:56
+
+ ■ Fin : 21:02:57
+ 🔎 Traces de ce test : http://localhost:16686/search?service=gateway&lookback=custom&limit=200&start=1797710516106000&end=1797710577680000
+
+ 🧵 Traces enregistrées : results/without_cache/2026-12-19_2101_1replicas_traces.json
+
+✓ Terminé en 1.1 min : résultats dans results/<mode>/
+2️⃣  TEI direct
+
+
+
+3️⃣ 4️⃣  Passerelle du cluster, 1 puis 2 répliques
+⏱  2 test(s) de 1m : environ 3 min, sans compter les changements de répliques
+
+☸  1 réplique(s) TEI
+
+
+
+=== without_cache, 1 réplique(s) -> results/without_cache/2026-12-19_2104_k8s_1replicas
+ ▶ Début : 21:04:04
+
+ ■ Fin : 21:05:05
+ 🔎 Traces de ce test : http://localhost:16686/search?service=gateway-k8s&lookback=custom&limit=200&start=1797710644912000&end=1797710705939000
+
+ 🧵 Traces enregistrées : results/without_cache/2026-12-19_2104_k8s_1replicas_traces.json
+
+☸  2 réplique(s) TEI
+
+
+
+=== without_cache, 2 réplique(s) -> results/without_cache/2026-12-19_2104_k8s_2replicas
+ ▶ Début : 21:05:32
+
+ ■ Fin : 21:06:35
+ 🔎 Traces de ce test : http://localhost:16686/search?service=gateway-k8s&lookback=custom&limit=200&start=1797710732951000&end=1797710795044000
+
+ 🧵 Traces enregistrées : results/without_cache/2026-12-19_2104_k8s_2replicas_traces.json
+
+✓ Terminé en 2.6 min : résultats dans results/<mode>/
+📊 CPU des pods à la fin
+
+🧵 Analyse des traces
+--- 2026-12-19_2101_1replicas_traces.json
+
+--- 2026-12-19_2104_k8s_1replicas_traces.json
+
+--- 2026-12-19_2104_k8s_2replicas_traces.json
+
+✓ Expérience terminée
+**********************
+PowerShell transcript end
+End time: 20261219210641
+**********************

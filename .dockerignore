@@ -1,0 +1,9 @@
+# Files Docker doesn't send to the build: only gateway/ is needed
+.git
+.venv
+**/__pycache__
+data
+docs
+results
+site
+traces

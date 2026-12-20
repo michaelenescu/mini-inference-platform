@@ -16,11 +16,14 @@ import redis.asyncio as redis
 from fastapi import FastAPI
 # base class that validates incoming JSON
 from pydantic import BaseModel
+# tracing setup, kept in its own file
+from gateway.telemetry import setup_tracing
+
 
 # TEI's address, NodePort by default
-TEI_URL = os.getenv("TEI_URL", "http://localhost:30080")
+TEI_URL = os.getenv("TEI_URL", "http://127.0.0.1:30080")
 # Redis's address
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379")
 # name of the served model, used in the cache key
 MODEL_ID = os.getenv("MODEL_ID", "BAAI/bge-small-en-v1.5")
 # cache lifetime in seconds, text converted to int
@@ -28,12 +31,14 @@ CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
 
 # the web application started by uvicorn
 app = FastAPI(title="Inference gateway")
+# send one trace per request to Jaeger
+setup_tracing(app)
 
 # Redis client, connects on the first command
 cache = redis.from_url(REDIS_URL)
 
 # shared HTTP client for TEI, 30 s timeout
-client = httpx.AsyncClient(base_url=TEI_URL, timeout=30)
+client = httpx.AsyncClient(base_url=TEI_URL, timeout=30, limits=httpx.Limits(max_connections=100, max_keepalive_connections=100))
 
 # in-memory counters, reset on restart
 stats = {"requests": 0, "cache_hits": 0}

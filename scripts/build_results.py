@@ -25,7 +25,8 @@ MODES = {
     "randomly_cached": "Cache aléatoire (50 %)",
     "with_cache": "Avec cache",
 }
-FILE_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})_(\d+)replicas_stats\.csv$")
+# <date>_<N>replicas_stats.csv, or <date>_<HHMM>_<N>replicas_stats.csv since 17 Dec
+FILE_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:_(\d{4}))?_(\d+)replicas_stats\.csv$")
 COLORS = {1: "#c6d4ea", 2: "#8fa9d1", 3: "#4f78b5", 4: "#1f4683"}
 
 
@@ -37,11 +38,12 @@ def load_runs() -> pd.DataFrame:
             match = FILE_PATTERN.match(f.name)
             if not match:
                 continue  # ignore les anciens fichiers sans date
-            date, replicas = match.group(1), int(match.group(2))
+            date, hhmm, replicas = match.group(1), match.group(2) or "0000", int(match.group(3))
             agg = pd.read_csv(f).query("Name == 'Aggregated'").iloc[0]
             rows.append({
                 "mode": mode,
                 "date": date,
+                "time": hhmm,
                 "replicas": replicas,
                 "requests": int(agg["Request Count"]),
                 "failures": int(agg["Failure Count"]),
@@ -54,7 +56,7 @@ def load_runs() -> pd.DataFrame:
     if runs.empty:
         return runs
     # Garde la mesure la plus récente de chaque configuration
-    runs = runs.sort_values("date").groupby(["mode", "replicas"]).tail(1)
+    runs = runs.sort_values(["date", "time"]).groupby(["mode", "replicas"]).tail(1)
     runs["order"] = runs["mode"].map(list(MODES).index)
     return runs.sort_values(["order", "replicas"]).reset_index(drop=True)
 

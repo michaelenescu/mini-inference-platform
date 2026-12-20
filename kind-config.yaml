@@ -3,5 +3,9 @@ apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
     extraPortMappings:
+      # TEI's NodePort
       - containerPort: 30080
         hostPort: 30080
+      # the gateway's NodePort (in the cluster)
+      - containerPort: 30081
+        hostPort: 30081
