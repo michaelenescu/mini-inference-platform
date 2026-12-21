@@ -10,3 +10,5 @@ opentelemetry-exporter-otlp-proto-http==1.46.2
 opentelemetry-instrumentation-fastapi==0.67b2
 opentelemetry-instrumentation-httpx==0.67b2
 opentelemetry-instrumentation-redis==0.67b2
+# JSON écrit en Rust, plusieurs fois plus rapide que le module json avec un peu moins de fonctionalités
+orjson==3.13.0

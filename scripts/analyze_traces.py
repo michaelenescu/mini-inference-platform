@@ -1,6 +1,7 @@
 """Summarise a Jaeger export: where the time goes in each request to the gateway.
 
 Usage: python scripts/analyze_traces.py traces.json
+       python scripts/analyze_traces.py            (latest file saved by bench.ps1)
 (traces.json = Jaeger's "Download Results" button on a search)
 
 For each trace, the durations of each step are computed from the start and end
@@ -10,6 +11,8 @@ times of its spans; then the median and p95 of each step over all the traces.
 import sys
 # read Jaeger's JSON export
 import json
+# find the latest traces file under results/
+from pathlib import Path
 # median of a list of numbers
 from statistics import median
 
@@ -63,19 +66,24 @@ def steps_of(trace):
     spans, resource = spans_of(trace)
     # first span with that name, or None
     by_name = lambda name: next((s for s in spans if s["name"] == name), None)
-    request, tei, redis_set = by_name("POST /embed"), by_name("POST"), by_name("SET")
+    request, tei = by_name("POST /embed"), by_name("POST")
     # a cache hit has no TEI call: this script looks at requests without cache
-    if request is None or tei is None or redis_set is None:
+    if request is None or tei is None:
         return None
-    return {
+    steps = {
         "runtime": resource.get("gateway.runtime", "windows"),
         "whole request": ms(request["startTimeUnixNano"], request["endTimeUnixNano"]),
+        # Python work and Redis commands before the call (INCR of /stats, GET of the cache...)
         "before TEI call": ms(request["startTimeUnixNano"], tei["startTimeUnixNano"]),
         "TEI call (httpx POST)": ms(tei["startTimeUnixNano"], tei["endTimeUnixNano"]),
-        "JSON between TEI and Redis": ms(tei["endTimeUnixNano"], redis_set["startTimeUnixNano"]),
-        "Redis SET": ms(redis_set["startTimeUnixNano"], redis_set["endTimeUnixNano"]),
-        "after Redis": ms(redis_set["endTimeUnixNano"], request["endTimeUnixNano"]),
+        # JSON decoding, SET if the cache is used, building the response
+        "after TEI call": ms(tei["endTimeUnixNano"], request["endTimeUnixNano"]),
     }
+    # one extra line per Redis command found (GET, SET, INCRBY...), whatever the gateway version
+    for span in spans:
+        if span["name"].isupper() and span["name"] != "POST":
+            steps[f"Redis {span['name']}"] = ms(span["startTimeUnixNano"], span["endTimeUnixNano"])
+    return steps
 
 
 def load_traces(path):
@@ -116,8 +124,10 @@ def main(path):
         total = sum(r["whole request"] for r in rows)
         print(f"== gateway on {runtime}: {len(rows)} requests")
         print(f"{'step':<28}{'median':>9}{'p95':>9}{'max':>9}{'share':>8}")
-        for step in [k for k in rows[0] if k != "runtime"]:
-            values = [r[step] for r in rows]
+        # every step seen in these requests, in order of first appearance
+        names = list(dict.fromkeys(k for r in rows for k in r if k != "runtime"))
+        for step in names:
+            values = [r[step] for r in rows if step in r]
             share = 100 * sum(values) / total
             print(f"{step:<28}{median(values):>9.1f}{percentile(values, 0.95):>9.1f}"
                   f"{max(values):>9.1f}{share:>7.0f}%")
@@ -126,5 +136,17 @@ def main(path):
         print(f"TEI calls under 250 ms: {fast} of {len(rows)}\n")
 
 
+def latest_traces():
+    """Most recent traces file saved by bench.ps1, or None if there is none."""
+    # every *_traces.json under results/, newest last
+    files = sorted(Path("results").glob("**/*_traces.json"), key=lambda f: f.stat().st_mtime)
+    return files[-1] if files else None
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    # a file given on the command line, otherwise the latest one saved by bench.ps1
+    path = sys.argv[1] if len(sys.argv) > 1 else latest_traces()
+    if path is None:
+        sys.exit("No traces file: give one, e.g. python scripts/analyze_traces.py results/without_cache/<name>_traces.json")
+    print(f"File: {path}")
+    main(path)
