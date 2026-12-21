@@ -1,0 +1,9 @@
+# Tools to develop and test the gateway, not installed in its Docker image
+# Install: pip install -r requirements-dev.txt
+
+# runs the tests in tests/
+pytest==9.1.1
+# Redis in memory for the tests, no server needed
+fakeredis==2.41.0
+# checks the code without running it (errors, unused imports)
+ruff
