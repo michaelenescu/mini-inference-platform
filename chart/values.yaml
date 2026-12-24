@@ -1,0 +1,39 @@
+# Default settings; values-local.yaml and values-server.yaml override part of them
+
+tei:
+  image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+  model: BAAI/bge-small-en-v1.5
+  replicas: 1
+  # one core per pod: each replica adds its own share of CPU
+  cpu: "1"
+  memory: 2Gi
+  # NodePort to reach TEI from outside the cluster; empty = cluster only
+  nodePort: ""
+
+gateway:
+  # image published by the CI (phase 2)
+  image: ghcr.io/michaelenescu/gateway
+  tag: latest
+  pullPolicy: IfNotPresent
+  replicas: 1
+  uvicornWorkersPerPod: 4
+  cpu: "4"
+  service:
+    # ClusterIP = reachable only inside the cluster (through the Ingress on the server)
+    type: ClusterIP
+    nodePort: ""
+
+tracing:
+  # share of requests sent to Jaeger, from 0 to 1
+  sampleRatio: "0.1"
+
+jaeger:
+  enabled: true
+  image: jaegertracing/jaeger:latest
+  # NodePort of the Jaeger UI; empty = cluster only
+  nodePort: ""
+
+ingress:
+  # off locally (NodePort), on on the server (Traefik, included in k3s)
+  enabled: false
+  host: gateway.local

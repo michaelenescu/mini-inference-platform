@@ -1,0 +1,8 @@
+# k3s on the second PC: image from ghcr.io, gateway behind Traefik
+
+tei:
+  replicas: 2
+
+ingress:
+  enabled: true
+  host: gateway.local

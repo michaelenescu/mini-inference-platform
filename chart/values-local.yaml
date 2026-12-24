@@ -1,0 +1,17 @@
+# kind on your Windows PC: image built locally, everything reachable through NodePorts
+
+gateway:
+  # built by up.ps1 and copied into kind: never downloaded
+  image: gateway
+  tag: dev
+  pullPolicy: Never
+  service:
+    type: NodePort
+    nodePort: 30081
+
+tei:
+  nodePort: 30080
+
+jaeger:
+  # mapped to localhost:16686 by kind-config.yaml
+  nodePort: 30686

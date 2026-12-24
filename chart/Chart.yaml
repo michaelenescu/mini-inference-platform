@@ -1,0 +1,9 @@
+# Identity of the chart: name and versions shown by "helm list"
+apiVersion: v2
+name: inference
+description: TEI, gateway, Redis and Jaeger for the mini inference platform
+type: application
+# version of the chart itself: bump it when templates change
+version: 0.1.0
+# version of what it deploys (informative)
+appVersion: "0.1.0"
