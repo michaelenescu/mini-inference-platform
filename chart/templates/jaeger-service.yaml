@@ -1,0 +1,24 @@
+{{- if .Values.jaeger.enabled }}
+# Name "jaeger" inside the cluster: the gateway sends its traces to http://jaeger:<jaeger.ports.otlpHttp>
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+spec:
+  type: {{ if .Values.jaeger.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
+  selector:
+    app: jaeger
+  ports:
+    - name: ui
+      port: {{ .Values.jaeger.ports.ui }}
+      targetPort: ui
+      {{- if .Values.jaeger.nodePort }}
+      nodePort: {{ .Values.jaeger.nodePort }}
+      {{- end }}
+    - name: otlp-grpc
+      port: {{ .Values.jaeger.ports.otlpGrpc }}
+      targetPort: otlp-grpc
+    - name: otlp-http
+      port: {{ .Values.jaeger.ports.otlpHttp }}
+      targetPort: otlp-http
+{{- end }}

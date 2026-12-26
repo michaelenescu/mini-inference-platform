@@ -1,0 +1,16 @@
+# Name "tei" inside the cluster: the gateway calls http://tei:<tei.port>
+apiVersion: v1
+kind: Service
+metadata:
+  name: tei
+spec:
+  # NodePort only if a port is given in the values
+  type: {{ if .Values.tei.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
+  selector:
+    app: tei
+  ports:
+    - port: {{ .Values.tei.port }}
+      targetPort: http
+      {{- if .Values.tei.nodePort }}
+      nodePort: {{ .Values.tei.nodePort }}
+      {{- end }}

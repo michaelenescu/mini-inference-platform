@@ -7,6 +7,8 @@ tei:
   # one core per pod: each replica adds its own share of CPU
   cpu: "1"
   memory: 2Gi
+  # port TEI listens on, also the port of its Service (not 9000: TEI uses it for its metrics)
+  port: 80
   # NodePort to reach TEI from outside the cluster; empty = cluster only
   nodePort: ""
 
@@ -15,13 +17,22 @@ gateway:
   image: ghcr.io/michaelenescu/gateway
   tag: latest
   pullPolicy: IfNotPresent
+  # port uvicorn listens on inside the pod; the Dockerfile reads it from PORT
+  port: 8000
   replicas: 1
   uvicornWorkersPerPod: 4
   cpu: "4"
+  memory: 512Mi
   service:
     # ClusterIP = reachable only inside the cluster (through the Ingress on the server)
     type: ClusterIP
+    # port of the Service inside the cluster, used by the Ingress
+    port: 80
     nodePort: ""
+
+redis:
+  # port Redis listens on, also the port of its Service
+  port: 6379
 
 tracing:
   # share of requests sent to Jaeger, from 0 to 1
@@ -30,6 +41,14 @@ tracing:
 jaeger:
   enabled: true
   image: jaegertracing/jaeger:latest
+  # ports Jaeger listens on, also those of its Service
+  ports:
+    # web interface
+    ui: 16686
+    # traces received over gRPC
+    otlpGrpc: 4317
+    # traces received over HTTP: the one the gateway uses
+    otlpHttp: 4318
   # NodePort of the Jaeger UI; empty = cluster only
   nodePort: ""
 

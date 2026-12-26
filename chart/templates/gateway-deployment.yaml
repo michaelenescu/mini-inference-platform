@@ -1,0 +1,54 @@
+# The gateway: calls TEI, Redis and Jaeger by their Service names
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      containers:
+        - name: gateway
+          image: "{{ .Values.gateway.image }}:{{ .Values.gateway.tag }}"
+          imagePullPolicy: {{ .Values.gateway.pullPolicy }}
+          ports:
+            # named once here, then used by the health check and the Service
+            - name: http
+              containerPort: {{ .Values.gateway.port }}
+          env:
+            # port uvicorn listens on, read by the Dockerfile
+            - name: PORT
+              value: {{ .Values.gateway.port | quote }}
+            # uvicorn processes in the pod
+            - name: WORKERS
+              value: {{ .Values.gateway.uvicornWorkersPerPod | quote }}
+            - name: TEI_URL
+              value: http://tei:{{ .Values.tei.port }}
+            - name: REDIS_URL
+              value: redis://redis:{{ .Values.redis.port }}
+            # Jaeger is now in the cluster: no more docker network connect
+            - name: OTLP_ENDPOINT
+              value: http://jaeger:{{ .Values.jaeger.ports.otlpHttp }}/v1/traces
+            - name: OTEL_SERVICE_NAME
+              value: gateway-k8s
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: gateway.runtime=k8s
+            - name: OTEL_TRACES_SAMPLER
+              value: traceidratio
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: {{ .Values.tracing.sampleRatio | quote }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: {{ .Values.gateway.cpu | quote }}
+              memory: {{ .Values.gateway.memory }}

@@ -1,0 +1,19 @@
+{{- if .Values.ingress.enabled }}
+# On the server: Traefik (included in k3s) sends http://<host>/ to the gateway
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gateway
+spec:
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: {{ .Values.gateway.service.port }}
+{{- end }}

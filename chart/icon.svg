@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Inference platform: one gateway, three model replicas">
+  <rect width="128" height="128" rx="28" fill="#12355b"/>
+  <g fill="none" stroke="#8fd3e8" stroke-width="6" stroke-linecap="round">
+    <path d="M40 64 C62 64 62 32 86 32"/>
+    <path d="M40 64 H86"/>
+    <path d="M40 64 C62 64 62 96 86 96"/>
+  </g>
+  <circle cx="36" cy="64" r="15" fill="#ffb84d"/>
+  <g fill="#ffffff">
+    <circle cx="92" cy="32" r="11"/>
+    <circle cx="92" cy="64" r="11"/>
+    <circle cx="92" cy="96" r="11"/>
+  </g>
+</svg>

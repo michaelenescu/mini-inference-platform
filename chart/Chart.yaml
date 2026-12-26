@@ -3,6 +3,8 @@ apiVersion: v2
 name: inference
 description: TEI, gateway, Redis and Jaeger for the mini inference platform
 type: application
+# picture of the chart, shown by tools that list charts
+icon: https://raw.githubusercontent.com/michaelenescu/mini-inference-platform/main/chart/icon.svg
 # version of the chart itself: bump it when templates change
 version: 0.1.0
 # version of what it deploys (informative)

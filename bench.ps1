@@ -5,15 +5,13 @@
 #         .\bench.ps1 -Duration 30s -Users 10
 #         .\bench.ps1 -Replicas 2 -Modes with_cache
 #         .\bench.ps1 -Modes without_cache -Replicas 4,3,2,1 -Duration 1m -SpawnRate 50
-#         .\bench.ps1 -Cluster                (passerelle du cluster, port 30081, fichiers en _k8s_w1_)
-#         .\bench.ps1 -Cluster -Workers 1,4 -Modes without_cache -Replicas 1,2
-#                                             (1 puis 4 processus uvicorn dans le pod de la passerelle)
+#         .\bench.ps1 -Workers 1,4 -Modes without_cache -Replicas 1,2
+#                                             (1 puis 4 processus uvicorn dans le pod de la passerelle ; 4 par défaut)
+# Il faut d'abord avoir lancé .\up.ps1 : les réglages sont changés avec helm upgrade
 param(
-    [string]$Gateway = "http://localhost:8001",
-    # teste la passerelle qui tourne dans le cluster au lieu de celle de Windows
-    [switch]$Cluster,
-    # processus uvicorn de la passerelle du cluster (ignoré sans -Cluster)
-    [int[]]$Workers = @(1),
+    [string]$Gateway = "http://localhost:30081",
+    # processus uvicorn de la passerelle
+    [int[]]$Workers = @(4),
     # 1 minute suffit : le débit est stable après ~15 s (voir les _stats_history.csv)
     [string]$Duration = "1m",
     [int]$Users = 50,
@@ -24,19 +22,16 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-# Une commande externe (kubectl, docker) qui échoue arrête le script
+# Une commande externe (helm, kubectl) qui échoue arrête le script
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location $PSScriptRoot
 # Date and time in the file names: two runs on the same day no longer overwrite each other
 $Date = Get-Date -Format "yyyy-MM-dd_HHmm"
 $Start = Get-Date
 
-# Passerelle du cluster : son port, son Redis (dans le cluster), son nom dans Jaeger, et _k8s_ dans les fichiers
-if ($Cluster -and -not $PSBoundParameters.ContainsKey("Gateway")) { $Gateway = "http://localhost:30081" }
-$JaegerService = if ($Cluster) { "gateway-k8s" } else { "gateway" }
+# Nom de la passerelle dans Jaeger ; $Tag est rempli dans la boucle des workers
+$JaegerService = "gateway-k8s"
 $Tag = ""
-# La passerelle Windows n'a qu'un réglage : un seul passage de la boucle des workers
-if (-not $Cluster) { $Workers = @(1) }
 
 # Durée estimée : chaque test dure $Duration, plus ~10 s de démarrage et d'arrêt de Locust
 $seconds = if ($Duration -match '^(\d+)m$') { [int]$Matches[1] * 60 } elseif ($Duration -match '^(\d+)s$') { [int]$Matches[1] } else { 60 }
@@ -54,8 +49,7 @@ function Invoke-Bench($mode, $replicaCount) {
     Write-Host "=== $mode, $replicaCount réplique(s) -> $prefix" -ForegroundColor Cyan
 
     # Cache vidé : chaque test part du même état
-    if ($Cluster) { kubectl exec deploy/redis -- redis-cli FLUSHALL | Out-Null }
-    else { docker compose exec -T redis redis-cli FLUSHALL | Out-Null }
+    kubectl exec deploy/redis -- redis-cli FLUSHALL | Out-Null
 
     # Locust renvoie le code 1 si des requêtes ont échoué :
     # on prévient sans arrêter les tests suivants
@@ -109,21 +103,16 @@ function Write-RunLog($start, $end, $mode, $replicaCount, $prefix, $exitCode) {
 }
 
 foreach ($workerCount in $Workers) {
-    if ($Cluster) {
-        # Nombre de processus uvicorn : Kubernetes recrée le pod avec la nouvelle valeur
-        Write-Host ""
-        Write-Host "⚙  $workerCount worker(s) uvicorn dans la passerelle du cluster" -ForegroundColor Cyan
-        kubectl set env deploy/gateway WORKERS=$workerCount
-        kubectl rollout status deploy/gateway --timeout=120s
-        $Tag = "k8s_w${workerCount}_"
-    }
+    Write-Host ""
+    Write-Host "⚙  $workerCount worker(s) uvicorn" -ForegroundColor Cyan
+    # --reuse-values garde les autres réglages du dernier déploiement
+    helm upgrade inference chart -f chart/values-local.yaml --reuse-values --set gateway.uvicornWorkersPerPod=$workerCount --wait
+    $Tag = "k8s_w${workerCount}_"
     # Nom différent de $Replicas : PowerShell ne distingue pas les majuscules, $replicas écraserait la liste
     foreach ($replicaCount in $Replicas) {
-        # Nombre de pods TEI, une seule fois pour tous les modes, puis attente qu'ils soient prêts
         Write-Host ""
         Write-Host "☸  $replicaCount réplique(s) TEI" -ForegroundColor Cyan
-        kubectl scale deploy/tei --replicas=$replicaCount
-        kubectl rollout status deploy/tei --timeout=300s
+        helm upgrade inference chart -f chart/values-local.yaml --reuse-values --set tei.replicas=$replicaCount --wait
 
         foreach ($mode in $Modes) {
             Invoke-Bench $mode $replicaCount

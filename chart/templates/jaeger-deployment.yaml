@@ -1,0 +1,31 @@
+{{- if .Values.jaeger.enabled }}
+# Jaeger inside the cluster: receives the traces (OTLP) and serves its UI
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: jaeger}
+  template:
+    metadata:
+      labels: {app: jaeger}
+    spec:
+      containers:
+        - name: jaeger
+          image: {{ .Values.jaeger.image }}
+          # Jaeger's built-in configuration, with only its three ports replaced
+          args:
+            - --set=extensions.jaeger_query.http.endpoint=0.0.0.0:{{ .Values.jaeger.ports.ui }}
+            - --set=receivers.otlp.protocols.grpc.endpoint=0.0.0.0:{{ .Values.jaeger.ports.otlpGrpc }}
+            - --set=receivers.otlp.protocols.http.endpoint=0.0.0.0:{{ .Values.jaeger.ports.otlpHttp }}
+          ports:
+            # named once here, then used by the Service
+            - name: ui
+              containerPort: {{ .Values.jaeger.ports.ui }}
+            - name: otlp-grpc
+              containerPort: {{ .Values.jaeger.ports.otlpGrpc }}
+            - name: otlp-http
+              containerPort: {{ .Values.jaeger.ports.otlpHttp }}
+{{- end }}

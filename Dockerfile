@@ -7,8 +7,10 @@ COPY gateway/requirements.txt gateway/requirements.txt
 RUN pip install --no-cache-dir --root-user-action=ignore --disable-pip-version-check -r gateway/requirements.txt
 # Then the code, which changes more often
 COPY gateway/ gateway/
-EXPOSE 8000
+# Port uvicorn listens on: 8000 by default, Helm can change it (gateway.port)
+ENV PORT=8000
+EXPOSE $PORT
 # Number of uvicorn processes, each with its own event loop: 1 by default, like on Windows
 ENV WORKERS=1
-# Shell form so that $WORKERS is replaced; exec so uvicorn receives Kubernetes' stop signal
-CMD exec uvicorn gateway.main:app --host 0.0.0.0 --port 8000 --no-access-log --workers $WORKERS
+# Shell form so that $PORT and $WORKERS are replaced; exec so uvicorn receives Kubernetes' stop signal
+CMD exec uvicorn gateway.main:app --host 0.0.0.0 --port $PORT --no-access-log --workers $WORKERS

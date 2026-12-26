@@ -35,7 +35,7 @@ Prérequis : Docker Desktop, kind, kubectl, PowerShell 7, Python 3.10.
 ```powershell
 .\up.ps1          # cluster kind, TEI, passerelle, Redis, Jaeger
 .\test.ps1        # tests de la passerelle (TEI et Redis simulés)
-.\bench.ps1 -Cluster -Workers 4 -Modes without_cache -Replicas 1
+.\bench.ps1 -Workers 4 -Modes without_cache -Replicas 1
 .\down.ps1        # tout arrêter
 ```
 

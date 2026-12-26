@@ -1,0 +1,15 @@
+# Entry point of the gateway: a NodePort on your PC, internal on the server (behind the Ingress)
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  type: {{ .Values.gateway.service.type }}
+  selector:
+    app: gateway
+  ports:
+    - port: {{ .Values.gateway.service.port }}
+      targetPort: http
+      {{- if .Values.gateway.service.nodePort }}
+      nodePort: {{ .Values.gateway.service.nodePort }}
+      {{- end }}

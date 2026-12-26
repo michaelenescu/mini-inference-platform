@@ -1,0 +1,32 @@
+# The embeddings model: the TEI pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tei
+spec:
+  replicas: {{ .Values.tei.replicas }}
+  selector:
+    matchLabels: {app: tei}
+  template:
+    metadata:
+      labels: {app: tei}
+    spec:
+      containers:
+        - name: tei
+          image: {{ .Values.tei.image }}
+          args: ["--model-id", {{ .Values.tei.model | quote }}, "--port", {{ .Values.tei.port | quote }}]
+          ports:
+            # named once here, then used by the health check and the Service
+            - name: http
+              containerPort: {{ .Values.tei.port }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: {{ .Values.tei.cpu | quote }}
+              memory: {{ .Values.tei.memory }}

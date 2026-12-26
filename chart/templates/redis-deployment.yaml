@@ -1,0 +1,21 @@
+# The gateway's cache: one Redis pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: redis}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+          args: ["--port", {{ .Values.redis.port | quote }}]
+          ports:
+            # named once here, then used by the Service
+            - name: redis
+              containerPort: {{ .Values.redis.port }}
